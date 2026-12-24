@@ -12,6 +12,8 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":mesh"))
+    implementation(project(":security"))
 
     implementation(libs.androidx.activity.compose)
 

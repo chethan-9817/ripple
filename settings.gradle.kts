@@ -34,3 +34,7 @@ plugins {
 include(":androidApp")
 include(":desktopApp")
 include(":shared")
+include(":mesh")
+include(":security")
+include(":playground")
+include(":testing")

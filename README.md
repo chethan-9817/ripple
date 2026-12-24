@@ -28,3 +28,29 @@ Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
 ---
 
 Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+
+### Android playground
+
+Select **playground** in Android Studio and run it on an emulator or phone.
+Alternatively, run `./gradlew :playground:installDebug` and open **Ripple Playground**.
+It installs alongside Ripple and has no release variant.
+
+Edit [Playground()](playground/src/main/kotlin/com/example/ripple/playground/MainActivity.kt)
+for local experiments. The app already depends on mesh, security, shared and testing.
+Keep personal edits local so other teams can reuse the starter screen.
+
+Select a peer, check its simulated trust status, connect and send a sample message.
+Disconnect to switch peers. **Ask mock AI** works even while disconnected.
+Everything runs in memory. Trust checks use a list of IDs, delivery uses a local queue
+and AI replies are scripted. Use sample data only.
+
+### Reusable test data
+
+[Samples and fakes](testing/src/commonMain/kotlin/com/example/ripple/testing/Fakes.kt)
+implement the [shared contracts](shared/src/commonMain/kotlin/com/example/ripple/shared/Services.kt).
+Customize the peer list, trusted IDs or AI response function for each scenario.
+Use `implementation(project(":testing"))` inside a KMP commonTest dependency block
+or `debugImplementation(project(":testing"))` for Android debug builds.
+Keep it out of production dependencies.
+
+Run `./gradlew :testing:jvmTest :testing:testAndroidHostTest` to check the fakes.
