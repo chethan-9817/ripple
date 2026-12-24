@@ -8,6 +8,8 @@ plugins {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":mesh"))
+    implementation(project(":security"))
 
     implementation(libs.compose.ui)
     implementation(libs.kotlinx.coroutinesSwing)
