@@ -54,6 +54,13 @@ internal class PeerLinks(
         internal val pending get() = phase == LinkPhase.CONNECTING || phase == LinkPhase.VERIFYING
         internal val usable get() = phase == LinkPhase.ACTIVE && port.healthy
 
+        /** The previous hop comes from this verified session, even for relayed packets. */
+        val verifiedNeighbour: Neighbour?
+            get() = if (phase == LinkPhase.ACTIVE) Neighbour(peerId.hexToByteArray(), usable) else null
+
+        val offersDesktopService: Boolean
+            get() = phase == LinkPhase.ACTIVE && (remote[16].toInt() and 4) != 0
+
         fun connect(): Boolean {
             tick()
             if (phase != LinkPhase.DISCOVERED) return false

@@ -34,15 +34,12 @@ class PacketCodecTest {
         }
     }
 
-    @Test fun splitAndCombinedReads() {
-        for (split in 0..ping.size) {
-            val reader = FrameReader()
-            val frames = mutableListOf<ByteArray>()
-            reader.feed(ping.copyOfRange(0, split)) { frames.add(it) }
-            if (split < ping.size) assertTrue(frames.isEmpty())
-            reader.feed(ping.copyOfRange(split, ping.size) + ping) { frames.add(it) }
-            assertEquals(2, frames.size)
-            frames.forEach { assertContentEquals(ping, it) }
+    @Test fun nearbyPayloadsNeverShareFrameState() {
+        for (split in 1 until ping.size) {
+            reject(ping.copyOfRange(0, split))
+            reject(ping.copyOfRange(split, ping.size))
+            reject(ping + ping.copyOf(split))
+            assertEquals(Kind.PING, PacketCodec.decode(ping, true, 100).kind)
         }
     }
 
@@ -50,7 +47,7 @@ class PacketCodecTest {
         for (size in 0 until ping.size) reject(ping.copyOf(size))
         reject(ping + ping)
         for (prefix in listOf(byteArrayOf(0, 0, 0, 1), byteArrayOf(0, 0, 32, 1), ByteArray(4) { -1 })) {
-            assertFailsWith<IllegalArgumentException> { FrameReader().feed(prefix) { fail() } }
+            reject(prefix + ping.copyOfRange(4, ping.size))
         }
         reject(ping.copyOf().also { it[4] = 2 })
         for (kind in listOf(0, 1, 5, 6, 7, 8)) reject(ping.copyOf().also { it[5] = kind.toByte() })

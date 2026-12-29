@@ -101,28 +101,3 @@ internal object PacketCodec {
         )
     }
 }
-
-/** One reader per TCP link. Discard the reader on a framing error or disconnect. */
-internal class FrameReader {
-    private var buffer = ByteArray(4)
-    private var used = 0
-
-    fun feed(chunk: ByteArray, onFrame: (ByteArray) -> Unit) {
-        var offset = 0
-        while (offset < chunk.size) {
-            val count = minOf(buffer.size - used, chunk.size - offset)
-            chunk.copyInto(buffer, used, offset, offset + count)
-            used += count
-            offset += count
-            if (used != buffer.size) continue
-            if (used == 4) {
-                buffer = buffer.copyOf(buffer.frameLength())
-            } else {
-                val complete = buffer
-                buffer = ByteArray(4)
-                used = 0
-                onFrame(complete)
-            }
-        }
-    }
-}

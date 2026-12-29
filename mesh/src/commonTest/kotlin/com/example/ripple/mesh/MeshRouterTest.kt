@@ -83,6 +83,30 @@ class MeshRouterTest {
         assertEquals(1, diamond.duplicates)
     }
 
+    @Test fun losingPreferredRelayResumesThroughAnotherNeighbour() {
+        val a = MeshRouter(id('A'))
+        val b = peer('B')
+        val d = peer('D')
+        val initial = a.route(packet(), 100, listOf(b, d), hint = b) as Route.Forward
+        val failed = initial.writes.single()
+        assertSame(b, failed.peer)
+        a.complete(initial.attempt, failed, false)
+        val retry = a.resume(initial.attempt, 101, listOf(d), hint = b) as Route.Forward
+        val alternate = retry.writes.single()
+        assertSame(d, alternate.peer)
+        assertContentEquals(failed.frame, alternate.frame)
+        a.complete(initial.attempt, alternate, true)
+        val inbound = PacketCodec.decode(alternate.frame, true, 101) as Packet.Routed
+        val relay = MeshRouter(id('D'))
+        val onward = relay.route(inbound, 101, listOf(peer('A'), peer('C')), peer('A')) as Route.Forward
+        val last = onward.writes.single()
+        assertEquals(peer('C').node, last.peer.node)
+        relay.complete(onward.attempt, last, true)
+        val received = PacketCodec.decode(last.frame, true, 101) as Packet.Routed
+        assertEquals(2, received.hopsLeft)
+        assertEquals(Route.Local, MeshRouter(id('C')).route(received, 101, listOf(d), d))
+    }
+
     @Test fun fourthHopCanDeliverButFifthIsBlocked() {
         val links = listOf("AB", "BC", "CD", "DE", "EF")
         assertEquals(1, simulate(links, packet('E')).local)

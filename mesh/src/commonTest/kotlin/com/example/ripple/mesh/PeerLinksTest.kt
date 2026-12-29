@@ -211,6 +211,24 @@ class PeerLinksTest {
         }
     }
 
+    @Test fun desktopCapabilityAndIngressAreBoundToActiveSession() {
+        val port = Port()
+        val session = links.Session("temporary", TransportKind.NEARBY, true, port)
+        assertTrue(session.connect())
+        session.connected()
+        val local = (PacketCodec.decode(port.frames.first(), false, 100) as Packet.Control).body
+        val remote = id(2) + 4.toByte() + id(9)
+        session.receive(control(Kind.HELLO, remote), 100)
+        assertFalse(session.offersDesktopService)
+        assertNull(session.verifiedNeighbour)
+        session.receive(control(Kind.AUTH, remote + local), 100)
+        assertTrue(session.offersDesktopService)
+        assertEquals(id(2).toHexString(), session.verifiedNeighbour?.node)
+        session.disconnect()
+        assertFalse(session.offersDesktopService)
+        assertNull(session.verifiedNeighbour)
+    }
+
     @Test fun verifiedChainForwardsOneFramePerHopAndSuppressesRepeats() {
         val relay = PeerLinks(id(2), false, fake) { clock }
         val receiver = PeerLinks(id(3), true, fake) { clock }
@@ -243,12 +261,14 @@ class PeerLinksTest {
         val packet = Packet.Routed(Kind.DATA, id(1), id(3), id(5), id(6), 100, 700, 4, byteArrayOf(42))
         forward(MeshRouter(id(1)), links, packet, null)
         val inbound = atB.receive(ab.frames.last(), 100) as Packet.Routed
-        forward(MeshRouter(id(2)), relay, inbound, Neighbour(id(1)))
+        forward(MeshRouter(id(2)), relay, inbound, assertNotNull(atB.verifiedNeighbour))
         val delivered = atC.receive(bc.frames.last(), 100) as Packet.Routed
         assertEquals(2, delivered.hopsLeft)
         assertContentEquals(packet.protectedPayload, delivered.protectedPayload)
         val destination = MeshRouter(id(3))
-        val ingress = Neighbour(id(2))
+        val ingress = assertNotNull(atC.verifiedNeighbour)
+        assertEquals(id(2).toHexString(), ingress.node)
+        assertFalse(atC.offersDesktopService)
         assertEquals(Route.Local, destination.route(delivered, 100, receiver.neighbours(), ingress))
         assertEquals(Route.Duplicate, destination.route(delivered, 100, receiver.neighbours(), ingress))
     }
