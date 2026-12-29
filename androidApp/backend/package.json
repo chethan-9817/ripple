@@ -1,0 +1,11 @@
+{
+  "name": "ripple-backend",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "keygen": "node src/keygen.js",
+    "start": "node src/main.js",
+    "test": "node --test"
+  }
+}

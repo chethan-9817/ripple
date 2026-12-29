@@ -1,0 +1,45 @@
+-- state is ACTIVE, LEAVING or REMOVED.
+CREATE TABLE group_info (
+  id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL,
+  adminId TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  state TEXT NOT NULL
+);
+
+CREATE TABLE group_member (
+  groupId TEXT NOT NULL,
+  peerId TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (groupId, peerId)
+);
+
+selectAll:
+SELECT * FROM group_info ORDER BY id;
+
+byId:
+SELECT * FROM group_info WHERE id = ?;
+
+saveRow:
+INSERT OR REPLACE INTO group_info(id, name, adminId, version, state) VALUES (?, ?, ?, ?, ?);
+
+setState:
+UPDATE group_info SET state = ? WHERE id = ?;
+
+allMembers:
+SELECT * FROM group_member ORDER BY groupId, position;
+
+members:
+SELECT * FROM group_member WHERE groupId = ? ORDER BY position;
+
+addMember:
+INSERT OR REPLACE INTO group_member(groupId, peerId, position) VALUES (?, ?, ?);
+
+clearMembers:
+DELETE FROM group_member WHERE groupId = ?;
+
+deleteAllGroups:
+DELETE FROM group_info;
+
+deleteAllMembers:
+DELETE FROM group_member;

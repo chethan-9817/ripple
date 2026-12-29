@@ -1,0 +1,102 @@
+-- One envelope to one person. Chat messages have a messageId. Control payloads
+-- (read receipts, names, group updates) do not, and are removed once delivered.
+-- refId is the conversation for chat messages and the group for group payloads.
+CREATE TABLE delivery (
+  seq INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  envelopeId TEXT NOT NULL UNIQUE,
+  messageId TEXT,
+  peerId TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  refId TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  status TEXT NOT NULL,
+  handedToMesh INTEGER NOT NULL DEFAULT 0,
+  createdAt INTEGER NOT NULL,
+  updatedAt INTEGER NOT NULL,
+  sentAt INTEGER,
+  deliveredAt INTEGER,
+  readAt INTEGER
+);
+
+CREATE INDEX delivery_peer ON delivery(peerId, status);
+CREATE INDEX delivery_message ON delivery(messageId);
+
+insertRow:
+INSERT INTO delivery(envelopeId, messageId, peerId, kind, refId, payload, status, createdAt, updatedAt)
+VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, ?);
+
+byEnvelope:
+SELECT * FROM delivery WHERE envelopeId = ?;
+
+forMessage:
+SELECT * FROM delivery WHERE messageId = ? ORDER BY seq;
+
+-- Saved but not given to Mesh yet, in the order they were written.
+waiting:
+SELECT * FROM delivery
+WHERE peerId = ? AND handedToMesh = 0 AND status = 'PENDING'
+ORDER BY seq;
+
+waitingPeers:
+SELECT DISTINCT peerId FROM delivery WHERE handedToMesh = 0 AND status = 'PENDING';
+
+resendable:
+SELECT * FROM delivery
+WHERE peerId = :peerId
+  AND status IN ('EXPIRED', 'UNCONFIRMED')
+  AND (createdAt >= :since OR kind IN ('GROUP_UPDATE', 'GROUP_LEAVE'))
+ORDER BY seq;
+
+waitingSinceBefore:
+SELECT * FROM delivery
+WHERE handedToMesh = 0 AND status = 'PENDING' AND messageId IS NOT NULL AND createdAt < ?;
+
+handedSinceBefore:
+SELECT * FROM delivery
+WHERE handedToMesh = 1 AND status IN ('PENDING', 'SENT') AND updatedAt < ?;
+
+forConversationAndPeer:
+SELECT * FROM delivery WHERE refId = ? AND peerId = ? AND messageId IS NOT NULL;
+
+forConversation:
+SELECT * FROM delivery WHERE refId = ? AND messageId IS NOT NULL;
+
+markHanded:
+UPDATE delivery SET handedToMesh = 1, updatedAt = ? WHERE envelopeId = ?;
+
+setStatus:
+UPDATE delivery SET status = ?, updatedAt = ? WHERE envelopeId = ?;
+
+setSentAt:
+UPDATE delivery SET sentAt = ? WHERE envelopeId = ? AND sentAt IS NULL;
+
+setDeliveredAt:
+UPDATE delivery SET deliveredAt = ? WHERE envelopeId = ? AND deliveredAt IS NULL;
+
+setReadAt:
+UPDATE delivery SET readAt = ? WHERE envelopeId = ? AND readAt IS NULL;
+
+-- A resend needs a new envelope ID. createdAt restarts only on a manual retry.
+resubmit:
+UPDATE delivery
+SET envelopeId = :newEnvelopeId, status = 'PENDING', handedToMesh = 0, createdAt = :createdAt, updatedAt = :updatedAt
+WHERE envelopeId = :oldEnvelopeId;
+
+deleteEnvelope:
+DELETE FROM delivery WHERE envelopeId = ?;
+
+deleteForMessage:
+DELETE FROM delivery WHERE messageId = ?;
+
+deleteForConversation:
+DELETE FROM delivery WHERE refId = ? AND messageId IS NOT NULL;
+
+deleteControl:
+DELETE FROM delivery WHERE kind = ? AND refId = ? AND peerId = ? AND messageId IS NULL;
+
+deleteOldControl:
+DELETE FROM delivery
+WHERE messageId IS NULL AND kind NOT IN ('GROUP_UPDATE', 'GROUP_LEAVE') AND createdAt < ?;
+
+deleteAll:
+DELETE FROM delivery;

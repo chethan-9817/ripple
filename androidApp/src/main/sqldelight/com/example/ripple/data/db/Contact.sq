@@ -1,0 +1,53 @@
+-- Everyone we know of. requestState is NONE, PENDING or ACCEPTED.
+CREATE TABLE contact (
+  peerId TEXT NOT NULL PRIMARY KEY,
+  userId TEXT,
+  profileName TEXT,
+  nickname TEXT,
+  verified INTEGER NOT NULL DEFAULT 0,
+  blocked INTEGER NOT NULL DEFAULT 0,
+  lastSeen INTEGER,
+  requestState TEXT NOT NULL DEFAULT 'NONE',
+  previousPeerId TEXT
+);
+
+CREATE INDEX contact_user ON contact(userId);
+
+selectAll:
+SELECT * FROM contact ORDER BY peerId;
+
+byId:
+SELECT * FROM contact WHERE peerId = ?;
+
+othersWithUser:
+SELECT * FROM contact WHERE userId = ? AND peerId != ?;
+
+ensure:
+INSERT OR IGNORE INTO contact(peerId) VALUES (?);
+
+setRequestState:
+UPDATE contact SET requestState = ? WHERE peerId = ?;
+
+setNickname:
+UPDATE contact SET nickname = ? WHERE peerId = ?;
+
+setProfileName:
+UPDATE contact SET profileName = ? WHERE peerId = ?;
+
+setUserId:
+UPDATE contact SET userId = ? WHERE peerId = ?;
+
+setVerified:
+UPDATE contact SET verified = ? WHERE peerId = ?;
+
+setBlocked:
+UPDATE contact SET blocked = ? WHERE peerId = ?;
+
+setLastSeen:
+UPDATE contact SET lastSeen = ? WHERE peerId = ?;
+
+setPreviousPeerId:
+UPDATE contact SET previousPeerId = ? WHERE peerId = ?;
+
+deleteAll:
+DELETE FROM contact;

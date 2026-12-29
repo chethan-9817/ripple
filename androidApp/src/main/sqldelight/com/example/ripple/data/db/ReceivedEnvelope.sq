@@ -1,0 +1,19 @@
+-- Every envelope we accepted, so a repeat is recognised before decrypting it.
+CREATE TABLE received_envelope (
+  sourceId TEXT NOT NULL,
+  messageId TEXT NOT NULL,
+  receivedAt INTEGER NOT NULL,
+  PRIMARY KEY (sourceId, messageId)
+);
+
+countRows:
+SELECT COUNT(*) FROM received_envelope WHERE sourceId = ? AND messageId = ?;
+
+insertRow:
+INSERT OR IGNORE INTO received_envelope(sourceId, messageId, receivedAt) VALUES (?, ?, ?);
+
+deleteBefore:
+DELETE FROM received_envelope WHERE receivedAt < ?;
+
+deleteAll:
+DELETE FROM received_envelope;

@@ -3,6 +3,8 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.sqldelight)
 }
 
 kotlin {
@@ -14,11 +16,37 @@ dependencies {
     implementation(project(":shared"))
     implementation(project(":mesh"))
     implementation(project(":security"))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
 
     implementation(libs.androidx.activity.compose)
 
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.viewmodelKtx)
+    implementation(libs.androidx.lifecycle.viewmodelCompose)
+    implementation(libs.androidx.lifecycle.runtimeCompose)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.playServices)
+    implementation(libs.googleid)
+    implementation(libs.koin.android)
+    implementation(libs.kotlinx.coroutinesAndroid)
+    implementation(libs.kotlinx.serializationJson)
+    // QR codes: drawing them and reading them with the camera.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation(libs.androidx.sqlite)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.sqldelight.androidDriver)
+    implementation(libs.sqldelight.coroutines)
+
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
+
+    testImplementation(libs.kotlin.testJunit)
+    testImplementation(libs.kotlinx.coroutinesTest)
+    testImplementation(libs.sqldelight.sqliteDriver)
 }
 
 android {
@@ -56,5 +84,16 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+sqldelight {
+    databases {
+        create("RippleDatabase") {
+            packageName.set("com.example.ripple.data.db")
+        }
     }
 }

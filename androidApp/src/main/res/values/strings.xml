@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Ripple</string>
+    <string name="messages_channel">Messages</string>
+    <string name="new_message">New message</string>
 </resources>

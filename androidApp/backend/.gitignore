@@ -1,0 +1,6 @@
+data/
+*.pem
+*.db
+*.db-*
+.env
+node_modules/

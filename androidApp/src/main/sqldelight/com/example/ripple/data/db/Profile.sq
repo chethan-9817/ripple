@@ -1,0 +1,24 @@
+-- One row: the signed-in user.
+CREATE TABLE profile (
+  id INTEGER NOT NULL PRIMARY KEY,
+  peerId TEXT NOT NULL,
+  userId TEXT NOT NULL,
+  displayName TEXT NOT NULL,
+  certificateExpiresAt INTEGER NOT NULL DEFAULT 0
+);
+
+selectCurrent:
+SELECT * FROM profile WHERE id = 1;
+
+saveRow:
+INSERT OR REPLACE INTO profile(id, peerId, userId, displayName, certificateExpiresAt)
+VALUES (1, ?, ?, ?, ?);
+
+setDisplayName:
+UPDATE profile SET displayName = ? WHERE id = 1;
+
+setCertificateExpiresAt:
+UPDATE profile SET certificateExpiresAt = ? WHERE id = 1;
+
+deleteAll:
+DELETE FROM profile;

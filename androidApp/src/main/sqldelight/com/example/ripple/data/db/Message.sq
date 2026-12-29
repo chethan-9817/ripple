@@ -1,0 +1,72 @@
+-- id is the chatMessageId, which is unique only per sender.
+-- A deleted message keeps an empty row, so a resend cannot bring it back.
+CREATE TABLE message (
+  localId INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+  id TEXT NOT NULL,
+  conversationId TEXT NOT NULL,
+  senderId TEXT NOT NULL,
+  outgoing INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  sortKey INTEGER NOT NULL,
+  createdAt INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  seen INTEGER NOT NULL DEFAULT 0,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (senderId, id)
+);
+
+CREATE INDEX message_order ON message(conversationId, sortKey, senderId);
+
+insertRow:
+INSERT INTO message(id, conversationId, senderId, outgoing, body, sortKey, createdAt, status, seen)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- Newest first. The caller reverses the page.
+latest:
+SELECT * FROM message
+WHERE conversationId = ? AND deleted = 0
+ORDER BY sortKey DESC, senderId DESC, localId DESC
+LIMIT ?;
+
+searchText:
+SELECT * FROM message
+WHERE conversationId = :conversationId AND deleted = 0 AND body LIKE :pattern ESCAPE '!'
+ORDER BY sortKey, senderId, localId;
+
+-- The newest message of every conversation.
+newestPerConversation:
+SELECT m.*
+FROM conversation c
+JOIN message m ON m.conversationId = c.id
+WHERE m.localId = (
+  SELECT newest.localId FROM message newest
+  WHERE newest.conversationId = c.id AND newest.deleted = 0
+  ORDER BY newest.sortKey DESC, newest.senderId DESC, newest.localId DESC
+  LIMIT 1
+);
+
+byKey:
+SELECT * FROM message WHERE senderId = ? AND id = ?;
+
+maxSortKey:
+SELECT COALESCE(MAX(sortKey), 0) FROM message WHERE conversationId = ?;
+
+unseen:
+SELECT * FROM message
+WHERE conversationId = ? AND outgoing = 0 AND seen = 0 AND deleted = 0
+ORDER BY localId;
+
+markSeen:
+UPDATE message SET seen = 1 WHERE conversationId = ? AND outgoing = 0;
+
+setStatus:
+UPDATE message SET status = ? WHERE senderId = ? AND id = ?;
+
+removeRow:
+UPDATE message SET deleted = 1, body = '' WHERE senderId = ? AND id = ?;
+
+removeConversation:
+UPDATE message SET deleted = 1, body = '' WHERE conversationId = ?;
+
+deleteAll:
+DELETE FROM message;
